@@ -76,7 +76,7 @@ public class Yes24BookClient {
                     .filter(i -> !"Y".equalsIgnoreCase(i.adultYn()))
                     .limit(size)
                     .map(i -> new ExternalBookInfo(i.isbn13(), i.title(), cleanAuthor(i.author()),
-                            blankToNull(i.publisher()), blankToNull(i.cover())))
+                            blankToNull(i.publisher()), blankToNull(i.cover()), blankToNull(i.link())))
                     .toList());
         } catch (RestClientResponseException e) {
             // 검색 결과 없음은 404(SEARCH_001)로 올 수 있다

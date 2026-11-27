@@ -6,6 +6,8 @@ public record ExternalBookInfo(
         String title,
         String author,
         String publisher,
-        String coverImageUrl
+        String coverImageUrl,
+        /** 예스24 상품 상세 링크(예스24 결과만, 카카오는 null) */
+        String yes24Url
 ) {
 }

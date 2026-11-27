@@ -14,7 +14,9 @@ public record BookSearchResultResponse(
         String title,
         String author,
         String publisher,
-        String coverImageUrl
+        String coverImageUrl,
+        /** 예스24 상품 상세 링크 — 약관상 도서 정보 화면에서 연결. 없으면 null */
+        String yes24Url
 ) {
     public static BookSearchResultResponse fromLocal(Book book) {
         return new BookSearchResultResponse(
@@ -24,7 +26,8 @@ public record BookSearchResultResponse(
                 book.getTitle(),
                 book.getAuthor(),
                 book.getPublisher(),
-                book.getCoverImageUrl()
+                book.getCoverImageUrl(),
+                book.getYes24Url()
         );
     }
 
@@ -36,7 +39,8 @@ public record BookSearchResultResponse(
                 info.title(),
                 info.author(),
                 info.publisher(),
-                info.coverImageUrl()
+                info.coverImageUrl(),
+                info.yes24Url()
         );
     }
 }

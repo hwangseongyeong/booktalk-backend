@@ -77,7 +77,7 @@ public class KakaoBookClient {
         String author = (doc.authors() != null && !doc.authors().isEmpty())
                 ? String.join(", ", doc.authors())
                 : null;
-        return new ExternalBookInfo(isbn, stripHtmlTags(doc.title()), author, doc.publisher(), doc.thumbnail());
+        return new ExternalBookInfo(isbn, stripHtmlTags(doc.title()), author, doc.publisher(), doc.thumbnail(), null);
     }
 
     // 카카오 isbn 필드는 "ISBN10 ISBN13" 형태로 공백 구분되어 올 수 있다. 13자리를 우선 사용.
