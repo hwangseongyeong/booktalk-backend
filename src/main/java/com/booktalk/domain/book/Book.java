@@ -42,6 +42,8 @@ public class Book {
 
 	private String sideCoverUrl; // 예스24 책등 이미지(실물 책등 사진)
 
+	// 숫자 뒤 대문자는 기본 네이밍 전략이 '_'를 넣지 않아(yes24url) 컬럼명을 명시한다.
+	@Column(name = "yes24_url")
 	private String yes24Url; // 예스24 상품 상세 링크(약관상 도서 상세에서 연결)
 
 	@Builder
