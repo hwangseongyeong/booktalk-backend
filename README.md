@@ -22,9 +22,11 @@
 ## 개발 시 참고
 - 이 프로젝트의 컨벤션/우선순위는 `CLAUDE.md` 참고 (Claude Code 사용 시에도 이 문서를 자동으로 읽습니다)
 - 스키마 변경은 반드시 Flyway 마이그레이션(`src/main/resources/db/migration`)으로 관리
-- 도서 검색(`KakaoBookClient`)은 카카오 로그인과 같은 REST API 키를 재사용합니다. 승인 대기가 없어 키만 있으면 바로 동작합니다.
-  키가 없거나 카카오 API가 응답하지 않아도 예외를 던지지 않고 빈 목록을 반환하므로, 로컬 DB 검색 결과는 항상 정상적으로 내려갑니다.
-  (알라딘 연동(`AladinClient`)도 코드는 남아있지만 현재는 사용하지 않습니다 — TTBKey 승인 나면 전환 가능)
+- 도서 검색은 예스24 Open API(`Yes24BookClient`, 키: `yes24.api-key` / `YES24_API_KEY`)를 씁니다. 키는 developers.yes24.com에서 즉시 발급(Basic 무료).
+  예스24 키가 없거나 호출이 실패하거나 결과가 0건이면 카카오 책 검색(`KakaoBookClient`, 카카오 로그인 REST API 키 재사용)으로 대체하고, 둘 다 실패해도 로컬 DB 검색 결과는 정상적으로 내려갑니다.
+  책 등록 시 예스24 상품 상세(ISBN13)로 카테고리·책등 이미지·상품 링크·쪽수를 보강합니다. 기존 책은 `POST /api/v1/admin/books/categories/backfill`(X-Admin-Token)로 일괄 보강.
+  예스24 약관: 도서 정보 화면에 예스24 출처 표기, 도서 상세에서 예스24 상품 페이지 연결, 전체 도서 정보 수집·재배포 금지.
+  (알라딘 Open API는 2026-10-30 서비스 종료)
 
 ## 책등 이미지 파이프라인
 책 등록(`POST /api/v1/books`) 시 `BookService.register()` 안에서 1회 자동으로 실행됩니다.
@@ -82,7 +84,7 @@
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
 | POST | `/api/v1/books` | O | 책 등록(직접 입력). ISBN 중복 시 기존 책 반환 |
-| GET | `/api/v1/books?query=` | - | 책 검색. 로컬 DB + 카카오 책 검색 결과를 함께 반환 (`id`가 있으면 이미 등록된 책, 없으면 카카오 결과라 등록 먼저 필요) |
+| GET | `/api/v1/books?query=` | - | 책 검색. 로컬 DB + 예스24 검색 결과(장애·0건 시 카카오)를 함께 반환 (`id`가 있으면 이미 등록된 책, 없으면 외부 결과라 등록 먼저 필요) |
 | GET | `/api/v1/books/{id}` | - | 책 상세 |
 | POST | `/api/v1/reading-records` | O | 독서 시작(`bookId`, `startDate`) |
 | PATCH | `/api/v1/reading-records/{id}/complete` | O | 완독 처리(`endDate`, `rating`, `oneLineNote`) |

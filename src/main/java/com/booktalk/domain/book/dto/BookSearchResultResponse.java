@@ -9,7 +9,7 @@ import com.booktalk.domain.book.external.ExternalBookInfo;
  */
 public record BookSearchResultResponse(
         Long id,
-        String source, // "LOCAL" | "KAKAO"
+        String source, // "LOCAL" | "YES24" | "KAKAO"(예스24 장애 시 대체)
         String isbn,
         String title,
         String author,

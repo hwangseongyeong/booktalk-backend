@@ -5,6 +5,7 @@ import com.booktalk.domain.book.dto.BookResponse;
 import com.booktalk.domain.book.dto.BookSearchResultResponse;
 import com.booktalk.domain.book.external.ExternalBookInfo;
 import com.booktalk.domain.book.external.KakaoBookClient;
+import com.booktalk.domain.book.external.Yes24BookClient;
 import com.booktalk.domain.book.spine.SpineAssetService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,10 +22,12 @@ import java.util.Set;
 public class BookService {
 
     private static final int EXTERNAL_SEARCH_MAX_RESULTS = 10;
+    private static final String EXTERNAL_SOURCE_YES24 = "YES24";
     private static final String EXTERNAL_SOURCE_KAKAO = "KAKAO";
 
     private final BookRepository bookRepository;
     private final KakaoBookClient kakaoBookClient;
+    private final Yes24BookClient yes24BookClient;
     private final SpineAssetService spineAssetService;
 
     /**
@@ -50,15 +53,20 @@ public class BookService {
                 .pageCount(request.pageCount())
                 .build();
 
+        // 카테고리·책등 이미지·링크·쪽수는 예스24 상품 상세로 보강한다(검색 결과엔 없음). 실패해도 등록은 진행.
+        yes24BookClient.findByIsbn13(book.getIsbn())
+                .ifPresent(d -> book.applyYes24Detail(d.category(), d.sideCoverUrl(), d.link(), d.pageCount()));
+
         bookRepository.save(book);
 
         return BookResponse.from(book);
     }
 
     /**
-     * 도서 검색. 로컬 DB(이미 등록된 책) 결과를 먼저 보여주고, 검색어가 있으면 카카오 책 검색 결과를 이어붙인다.
-     * 카카오 결과 중 이미 로컬에 등록된(ISBN 동일) 책은 중복으로 보여주지 않는다.
-     * 카카오 API가 실패해도 로컬 검색 결과는 그대로 반환된다.
+     * 도서 검색. 로컬 DB(이미 등록된 책) 결과를 먼저 보여주고, 검색어가 있으면 예스24 검색 결과를 이어붙인다.
+     * 예스24 키가 없거나 호출이 실패하거나 결과가 0건이면 카카오 책 검색으로 대체한다.
+     * 외부 결과 중 이미 로컬에 등록된(ISBN 동일) 책은 중복으로 보여주지 않는다.
+     * 외부 API가 모두 실패해도 로컬 검색 결과는 그대로 반환된다.
      */
     public List<BookSearchResultResponse> search(String query) {
         List<Book> localBooks = (query == null || query.isBlank())
@@ -77,12 +85,18 @@ public class BookService {
                 }
             }
 
-            List<ExternalBookInfo> kakaoResults = kakaoBookClient.search(query, EXTERNAL_SEARCH_MAX_RESULTS);
-            for (ExternalBookInfo info : kakaoResults) {
+            String source = EXTERNAL_SOURCE_YES24;
+            List<ExternalBookInfo> external = yes24BookClient.search(query, EXTERNAL_SEARCH_MAX_RESULTS).orElse(null);
+            // 예스24가 실패했거나(null) 결과가 없으면 카카오로 한 번 더 찾는다(절판·독립출판 등 예스24에 없는 책).
+            if (external == null || external.isEmpty()) {
+                source = EXTERNAL_SOURCE_KAKAO;
+                external = kakaoBookClient.search(query, EXTERNAL_SEARCH_MAX_RESULTS);
+            }
+            for (ExternalBookInfo info : external) {
                 if (info.isbn() != null && localIsbns.contains(info.isbn())) {
                     continue;
                 }
-                results.add(BookSearchResultResponse.fromExternal(EXTERNAL_SOURCE_KAKAO, info));
+                results.add(BookSearchResultResponse.fromExternal(source, info));
             }
         }
 

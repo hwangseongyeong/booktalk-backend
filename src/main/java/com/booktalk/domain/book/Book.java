@@ -37,6 +37,13 @@ public class Book {
 
 	private String accentColor; // #RRGGBB
 
+	// 예스24 보강 정보 (책 등록 시 ISBN13으로 1회 조회)
+	private String category; // 예스24 관리분류 원문 — 장르 통계용
+
+	private String sideCoverUrl; // 예스24 책등 이미지(실물 책등 사진)
+
+	private String yes24Url; // 예스24 상품 상세 링크(약관상 도서 상세에서 연결)
+
 	@Builder
 	public Book(String isbn, String title, String author, String publisher,
 				String coverImageUrl, Integer pageCount) {
@@ -52,5 +59,15 @@ public class Book {
 		this.spineImageUrl = spineImageUrl;
 		this.primaryColor = primaryColor;
 		this.accentColor = accentColor;
+	}
+
+	/** 예스24 조회 결과를 반영한다. 페이지 수는 비어 있을 때만 채운다. */
+	public void applyYes24Detail(String category, String sideCoverUrl, String yes24Url, Integer pageCount) {
+		this.category = category;
+		this.sideCoverUrl = sideCoverUrl;
+		this.yes24Url = yes24Url;
+		if (this.pageCount == null && pageCount != null) {
+			this.pageCount = pageCount;
+		}
 	}
 }
