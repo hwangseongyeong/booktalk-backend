@@ -6,10 +6,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface ReadingRecordRepository extends JpaRepository<ReadingRecord, Long> {
 
     boolean existsByUserAndBook(User user, Book book);
+
+    Optional<ReadingRecord> findFirstByUserAndBookOrderByIdDesc(User user, Book book);
 
     List<ReadingRecord> findByUserOrderByIdDesc(User user);
 

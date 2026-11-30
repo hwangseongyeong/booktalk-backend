@@ -31,8 +31,21 @@ public class ReadingRecordService {
         Book book = bookRepository.findById(request.bookId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 책입니다. id=" + request.bookId()));
 
-        if (readingRecordRepository.existsByUserAndBook(user, book)) {
-            throw new IllegalStateException("이미 등록된 독서 기록이 있습니다. bookId=" + request.bookId());
+        // 같은 책 기록이 이미 있을 때: 담아둔 책(WISHLIST)이면 새로 만들지 않고 읽는 중으로 전환한다.
+        // (검색 화면에서 담아둔 책을 다시 찾아 '읽기 시작'하면 중복 오류가 나던 문제)
+        ReadingRecord existing = readingRecordRepository.findFirstByUserAndBookOrderByIdDesc(user, book).orElse(null);
+        if (existing != null) {
+            switch (existing.getStatus()) {
+                case WISHLIST -> {
+                    if (book.getPrimaryColor() == null) {
+                        spineAssetService.attachColorsAsync(book.getId());
+                    }
+                    existing.startReading(request.startDate() != null ? request.startDate() : LocalDate.now());
+                    return ReadingRecordResponse.from(existing);
+                }
+                case READING -> throw new IllegalStateException("이미 읽고 있는 책이에요.");
+                case COMPLETED -> throw new IllegalStateException("이미 완독한 책이에요.");
+            }
         }
 
         // 책등 색이 아직 없으면 비동기로 추출한다(표지 다운로드가 느려도 기록 생성/커넥션을 막지 않음).
@@ -59,7 +72,7 @@ public class ReadingRecordService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 책입니다. id=" + request.bookId()));
 
         if (readingRecordRepository.existsByUserAndBook(user, book)) {
-            throw new IllegalStateException("이미 담아두었거나 읽고 있는 책입니다. bookId=" + request.bookId());
+            throw new IllegalStateException("이미 담아두었거나 읽고 있는 책이에요.");
         }
 
         ReadingRecord record = ReadingRecord.builder()
