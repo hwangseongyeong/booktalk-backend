@@ -18,8 +18,12 @@ public class CurrentUserResolver {
     private final UserRepository userRepository;
 
     public User getCurrentUser() {
-        return userRepository.findById(getCurrentUserId())
+        User user = userRepository.findById(getCurrentUserId())
                 .orElseThrow(() -> new InvalidTokenException("존재하지 않는 사용자입니다."));
+        if (user.isWithdrawn()) {
+            throw new InvalidTokenException("탈퇴한 계정입니다.");
+        }
+        return user;
     }
 
     public Long getCurrentUserId() {

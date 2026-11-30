@@ -1,10 +1,12 @@
 package com.booktalk.domain.user;
 
 import com.booktalk.domain.user.dto.UserProfileResponse;
+import com.booktalk.domain.user.dto.UserSettingsRequest;
 import com.booktalk.domain.user.dto.UserUpdateRequest;
 import com.booktalk.global.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,5 +37,18 @@ public class UserController {
     @PostMapping("/me/onboarding/complete")
     public ApiResponse<UserProfileResponse> completeOnboarding() {
         return ApiResponse.success(userService.completeOnboarding());
+    }
+
+    /** 내정보 설정 변경(알림 켬/끔) */
+    @PatchMapping("/me/settings")
+    public ApiResponse<UserProfileResponse> updateSettings(@Valid @RequestBody UserSettingsRequest request) {
+        return ApiResponse.success(userService.updateMySettings(request));
+    }
+
+    /** 회원탈퇴 */
+    @DeleteMapping("/me")
+    public ApiResponse<Void> withdraw() {
+        userService.withdraw();
+        return ApiResponse.success();
     }
 }

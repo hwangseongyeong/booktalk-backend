@@ -56,6 +56,9 @@ public class AuthService {
     }
 
     private TokenResponse issueTokens(User user) {
+        if (user.isWithdrawn()) {
+            throw new IllegalStateException("탈퇴한 계정입니다.");
+        }
         if (user.isSuspended()) {
             throw new IllegalStateException("정지된 계정입니다. 운영자에게 문의해주세요.");
         }

@@ -1,6 +1,11 @@
 package com.booktalk.domain.user;
 
+import com.booktalk.domain.meeting.Meeting;
+import com.booktalk.domain.meeting.MeetingMember;
+import com.booktalk.domain.meeting.MeetingMemberRepository;
+import com.booktalk.domain.readingrecord.ReadingRecordRepository;
 import com.booktalk.domain.user.dto.UserProfileResponse;
+import com.booktalk.domain.user.dto.UserSettingsRequest;
 import com.booktalk.domain.user.dto.UserUpdateRequest;
 import com.booktalk.global.security.CurrentUserResolver;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final CurrentUserResolver currentUserResolver;
+    private final ReadingRecordRepository readingRecordRepository;
+    private final MeetingMemberRepository meetingMemberRepository;
 
     public UserProfileResponse getMyProfile() {
         return UserProfileResponse.from(currentUserResolver.getCurrentUser());
@@ -32,5 +39,40 @@ public class UserService {
         User user = currentUserResolver.getCurrentUser();
         user.completeOnboarding();
         return UserProfileResponse.from(user);
+    }
+
+    /** 내정보 설정 변경(알림 켬/끔). */
+    @Transactional
+    public UserProfileResponse updateMySettings(UserSettingsRequest request) {
+        User user = currentUserResolver.getCurrentUser();
+        user.changeNotificationEnabled(request.notificationEnabled());
+        return UserProfileResponse.from(user);
+    }
+
+    /**
+     * 회원탈퇴.
+     * - 개인 기록(담아둔 책·독서중·완독)은 삭제한다.
+     * - 북메이트 대화·혼자 북톡 등 다른 사람과 공유한 글은 남기고 작성자를 '탈퇴한 사용자'로 익명화한다.
+     * - 내가 만든 모임은 종료하고, 참여 중인 모임에서는 나간다.
+     */
+    @Transactional
+    public void withdraw() {
+        User user = currentUserResolver.getCurrentUser();
+
+        readingRecordRepository.deleteByUser(user);
+
+        for (MeetingMember member : meetingMemberRepository.findByUserOrderByMeetingIdDesc(user)) {
+            Meeting meeting = member.getMeeting();
+            if (meeting.isHostedBy(user)) {
+                if (meeting.getStatus() != Meeting.MeetingStatus.CLOSED) {
+                    meeting.close();
+                }
+            } else {
+                meeting.getMembers().remove(member);
+                meetingMemberRepository.delete(member);
+            }
+        }
+
+        user.withdraw();
     }
 }

@@ -42,6 +42,13 @@ public class User {
 	@Column(nullable = false)
 	private boolean suspended = false;
 
+	// 알림 수신 여부(내정보 > 알림 켬/끔). 기본 켬.
+	@Column(nullable = false)
+	private boolean notificationEnabled = true;
+
+	// 회원탈퇴 시각. 값이 있으면 탈퇴(익명화)된 계정이며 로그인/토큰 사용이 막힌다.
+	private LocalDateTime withdrawnAt;
+
 	@Column(nullable = false)
 	private String oauthProvider; // KAKAO, NAVER, GOOGLE, FACEBOOK
 
@@ -142,5 +149,31 @@ public class User {
 
 	public void unsuspend() {
 		this.suspended = false;
+	}
+
+	// ---------- 내정보 설정 / 탈퇴 ----------
+
+	public void changeNotificationEnabled(boolean enabled) {
+		this.notificationEnabled = enabled;
+	}
+
+	public boolean isWithdrawn() {
+		return this.withdrawnAt != null;
+	}
+
+	/**
+	 * 회원탈퇴: 개인 식별 정보를 지우고 '탈퇴한 사용자'로 익명화한다.
+	 * 행은 남겨 공유글(북메이트 대화·혼자 북톡)의 작성자 참조를 유지한다.
+	 * providerId를 바꿔 같은 소셜 계정으로 다시 로그인하면 새 계정이 만들어지게 한다.
+	 */
+	public void withdraw() {
+		this.withdrawnAt = LocalDateTime.now();
+		this.nickname = "탈퇴한 사용자";
+		this.email = null;
+		this.profileImageUrl = null;
+		this.profileColor = null;
+		this.providerId = "withdrawn-" + this.id;
+		this.notificationEnabled = false;
+		this.role = UserRole.USER;
 	}
 }

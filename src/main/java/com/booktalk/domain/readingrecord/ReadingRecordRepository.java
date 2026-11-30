@@ -26,4 +26,7 @@ public interface ReadingRecordRepository extends JpaRepository<ReadingRecord, Lo
     long countByStatus(ReadingRecord.ReadingStatus status);
 
     long countByUser(User user);
+
+    // 회원탈퇴: 개인 독서 기록(담아둔 책·독서중·완독) 전부 삭제
+    void deleteByUser(User user);
 }

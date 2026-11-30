@@ -13,7 +13,8 @@ public record UserProfileResponse(
         String profileImageUrl,
         String profileColor,
         String oauthProvider,
-        boolean onboardingCompleted
+        boolean onboardingCompleted,
+        boolean notificationEnabled
 ) {
     public static UserProfileResponse from(User user) {
         return new UserProfileResponse(
@@ -23,7 +24,8 @@ public record UserProfileResponse(
                 user.getProfileImageUrl(),
                 user.getProfileColor(),
                 user.getOauthProvider(),
-                user.isOnboardingCompleted()
+                user.isOnboardingCompleted(),
+                user.isNotificationEnabled()
         );
     }
 }
