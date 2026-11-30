@@ -88,6 +88,9 @@ services:
       # CloudFront 배포 도메인. 설정하면 새 업로드는 CDN URL로 직접 서빙(백엔드/S3 egress 우회).
       AWS_S3_PUBLIC_BASE_URL: ${AWS_S3_PUBLIC_BASE_URL:-}
 
+      # 예스24 Open API 키(도서 검색·카테고리·상품 링크). 비우면 카카오 검색으로 폴백.
+      YES24_API_KEY: ${YES24_API_KEY:-}
+
       # 책등 일괄 재생성 관리자 엔드포인트 토큰. 비워두면 해당 API는 항상 403(비활성).
       ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:-}
       # 어드민 웹 권한을 줄 운영자 이메일(쉼표 구분). 앱 시작 시 해당 User를 ADMIN으로 승격.
