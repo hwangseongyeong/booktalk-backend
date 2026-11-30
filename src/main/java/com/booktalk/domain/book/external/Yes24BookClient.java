@@ -91,10 +91,13 @@ public class Yes24BookClient {
         }
     }
 
-    /** '헤르만 헤세 저/전영애 역' → '헤르만 헤세'. 역자 등은 떼고 첫 번째(저자)만 남긴다. */
+    /**
+     * '헤르만 헤세 저/전영애 역' → '헤르만 헤세'. 역자 등은 떼고 첫 번째(저자)만 남긴다.
+     * '오다 에이치로 글, 그림'처럼 역할을 쉼표로 이어 쓴 경우도 첫 항목만 남긴다.
+     */
     static String cleanAuthor(String author) {
         if (author == null || author.isBlank()) return null;
-        String first = author.split("/")[0].trim();
+        String first = author.split("/")[0].split(",")[0].trim();
         String cleaned = AUTHOR_ROLE_SUFFIX.matcher(first).replaceAll("").trim();
         return cleaned.isEmpty() ? null : cleaned;
     }
