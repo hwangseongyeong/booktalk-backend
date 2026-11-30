@@ -121,7 +121,9 @@ public class Yes24BookClient {
             Yes24Item item = response.data().items().get(0);
             Integer pages = (item.pages() != null && item.pages() > 0) ? item.pages() : null;
             return Optional.of(new Yes24BookDetail(
-                    blankToNull(item.goodsSortNm()), blankToNull(item.sideCover()), blankToNull(item.link()), pages));
+                    blankToNull(item.goodsSortNm()), blankToNull(item.sideCover()), blankToNull(item.link()), pages,
+                    blankToNull(item.title()), cleanAuthor(item.author()), blankToNull(item.publisher()),
+                    blankToNull(item.cover())));
         } catch (RestClientResponseException e) {
             // 없는 책은 보통 200 + 빈 items로 오지만, 문서상 404(GOODS_001/002)도 올 수 있다 — 흔한 경우라 debug로만 남긴다.
             if (e.getStatusCode().value() == 404) {

@@ -63,6 +63,33 @@ public class Book {
 		this.accentColor = accentColor;
 	}
 
+	/**
+	 * 예스24 상품 상세로 책 정보를 통째로 덮어쓴다(관리자 일괄 갱신). 예스24 값이 비어 있는 항목은 기존 값을 둔다.
+	 * 표지가 바뀌면 책등 색을 비워 새 표지 기준으로 다시 뽑게 한다.
+	 *
+	 * @param isbn13 정규화한 ISBN13. null이면 ISBN은 바꾸지 않는다(다른 책이 이미 쓰는 경우 등).
+	 * @return 표지가 바뀌었는지
+	 */
+	public boolean refreshFromYes24(String isbn13, String title, String author, String publisher, String coverUrl,
+			String category, String sideCoverUrl, String yes24Url, Integer pageCount) {
+		if (isbn13 != null) this.isbn = isbn13;
+		if (title != null) this.title = title;
+		if (author != null) this.author = author;
+		if (publisher != null) this.publisher = publisher;
+		if (category != null) this.category = category;
+		if (sideCoverUrl != null) this.sideCoverUrl = sideCoverUrl;
+		if (yes24Url != null) this.yes24Url = yes24Url;
+		if (pageCount != null) this.pageCount = pageCount;
+		boolean coverChanged = coverUrl != null && !coverUrl.equals(this.coverImageUrl);
+		if (coverChanged) {
+			this.coverImageUrl = coverUrl;
+			this.primaryColor = null;
+			this.accentColor = null;
+			this.spineImageUrl = null;
+		}
+		return coverChanged;
+	}
+
 	/** 예스24 조회 결과를 반영한다. 페이지 수는 비어 있을 때만 채운다. */
 	public void applyYes24Detail(String category, String sideCoverUrl, String yes24Url, Integer pageCount) {
 		this.category = category;

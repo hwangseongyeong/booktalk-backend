@@ -8,5 +8,10 @@ package com.booktalk.domain.book.external;
  * @param link      예스24 상품 상세 URL. 약관상 도서 상세 영역에서 이 페이지로 연결해야 한다.
  * @param pageCount 페이지 수(없으면 null)
  */
-public record Yes24BookDetail(String category, String sideCoverUrl, String link, Integer pageCount) {
+public record Yes24BookDetail(String category, String sideCoverUrl, String link, Integer pageCount,
+                              String title, String author, String publisher, String coverUrl) {
+
+    public Yes24BookDetail(String category, String sideCoverUrl, String link, Integer pageCount) {
+        this(category, sideCoverUrl, link, pageCount, null, null, null, null);
+    }
 }

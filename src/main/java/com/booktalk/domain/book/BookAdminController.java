@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class BookAdminController {
 
     private final BookCategoryBackfillService backfillService;
+    private final BookYes24RefreshService yes24RefreshService;
 
     @Value("${admin.api-token:}")
     private String adminApiToken;
@@ -32,5 +33,16 @@ public class BookAdminController {
                     .body(ApiResponse.error("유효한 관리자 토큰이 필요합니다."));
         }
         return ResponseEntity.ok(ApiResponse.success(backfillService.backfill()));
+    }
+
+    /** 모든 책 정보를 예스24 상품 상세로 덮어쓴다(제목·저자·출판사·표지·카테고리·책등 사진·링크·쪽수). */
+    @PostMapping("/yes24/refresh")
+    public ResponseEntity<?> refreshAllFromYes24(
+            @RequestHeader(value = "X-Admin-Token", required = false) String token) {
+        if (adminApiToken == null || adminApiToken.isBlank() || !adminApiToken.equals(token)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("유효한 관리자 토큰이 필요합니다."));
+        }
+        return ResponseEntity.ok(ApiResponse.success(yes24RefreshService.refreshAll()));
     }
 }
