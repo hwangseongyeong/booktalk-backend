@@ -52,7 +52,7 @@ public class ReadingRecordController {
         return ApiResponse.success(readingRecordService.complete(id, request));
     }
 
-    /** 독서중·담아둔 책 취소 — 독서 기록을 삭제한다(목록에서 제거). 완독 기록은 취소 대상이 아니다. */
+    /** 독서 기록 삭제 — 담아둔·독서중·완독 모두 삭제할 수 있다. */
     @DeleteMapping("/{id}")
     public ApiResponse<Void> cancelReading(@PathVariable Long id) {
         readingRecordService.cancelReading(id);

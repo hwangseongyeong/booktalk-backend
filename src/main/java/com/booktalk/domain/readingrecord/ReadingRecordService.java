@@ -120,17 +120,12 @@ public class ReadingRecordService {
     }
 
     /**
-     * 독서중·담아둔 책을 취소한다. 기록 자체를 삭제해 목록에서 제거한다.
-     * 완독 기록(리뷰·통계에 쓰임)은 취소 대상이 아니다.
+     * 내 독서 기록을 삭제한다. 상태(담아둔·독서중·완독)와 상관없이 모두 삭제할 수 있다.
+     * 완독 기록을 지우면 리뷰·북박스 통계에서도 빠진다.
      */
     @Transactional
     public void cancelReading(Long id) {
         ReadingRecord record = getOwnedRecord(id);
-
-        if (record.getStatus() == ReadingRecord.ReadingStatus.COMPLETED) {
-            throw new IllegalStateException("완독한 책은 삭제할 수 없습니다.");
-        }
-
         readingRecordRepository.delete(record);
     }
 
