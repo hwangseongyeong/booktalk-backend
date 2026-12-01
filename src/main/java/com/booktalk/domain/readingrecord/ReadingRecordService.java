@@ -119,13 +119,16 @@ public class ReadingRecordService {
         return ReadingRecordResponse.from(record);
     }
 
-    /** 독서중인 책을 취소한다. 기록 자체를 삭제해 독서중 목록에서 제거한다. 완독 기록은 취소 대상이 아니다. */
+    /**
+     * 독서중·담아둔 책을 취소한다. 기록 자체를 삭제해 목록에서 제거한다.
+     * 완독 기록(리뷰·통계에 쓰임)은 취소 대상이 아니다.
+     */
     @Transactional
     public void cancelReading(Long id) {
         ReadingRecord record = getOwnedRecord(id);
 
-        if (record.getStatus() != ReadingRecord.ReadingStatus.READING) {
-            throw new IllegalStateException("독서중인 책만 취소할 수 있습니다.");
+        if (record.getStatus() == ReadingRecord.ReadingStatus.COMPLETED) {
+            throw new IllegalStateException("완독한 책은 삭제할 수 없습니다.");
         }
 
         readingRecordRepository.delete(record);
