@@ -38,6 +38,7 @@ class MeetingChatNextBookTest {
 	@Mock private MeetingChatMessageRepository chatRepository;
 	@Mock private MeetingChatReactionRepository reactionRepository;
 	@Mock private BookRepository bookRepository;
+	@Mock private com.booktalk.domain.meeting.MeetingBookRepository meetingBookRepository;
 	@Mock private CurrentUserResolver currentUserResolver;
 	@Mock private ApplicationEventPublisher eventPublisher;
 
@@ -82,6 +83,19 @@ class MeetingChatNextBookTest {
 		assertThat(res.nextBookTitle()).isEqualTo("여덟 단어");
 		assertThat(res.content()).contains("바나나님이 다음 책을 『여덟 단어』");
 		verify(eventPublisher).publishEvent(any(ChatMessageCreatedEvent.class));
+	}
+
+	@Test
+	@DisplayName("끝난 모임에는 글을 올릴 수 없다")
+	void closed_meeting_rejects_message() {
+		meeting.close();
+		given(currentUserResolver.getCurrentUser()).willReturn(member);
+		given(meetingMemberRepository.existsByMeetingAndUser(meeting, member)).willReturn(true);
+
+		assertThatThrownBy(() -> chatService.send(10L,
+				new com.booktalk.domain.meeting.chat.dto.MeetingChatSendRequest("안녕", null, null, null, null)))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("끝난 모임");
 	}
 
 	@Test

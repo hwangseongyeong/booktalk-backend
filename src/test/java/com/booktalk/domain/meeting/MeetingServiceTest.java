@@ -2,7 +2,11 @@ package com.booktalk.domain.meeting;
 
 import com.booktalk.domain.book.Book;
 import com.booktalk.domain.book.BookRepository;
+import com.booktalk.domain.meeting.chat.MeetingChatMessage;
+import com.booktalk.domain.meeting.chat.MeetingChatMessageRepository;
+import com.booktalk.domain.meeting.dto.MeetingDetailResponse;
 import com.booktalk.domain.meeting.dto.MeetingResponse;
+import org.springframework.context.ApplicationEventPublisher;
 import com.booktalk.domain.user.User;
 import com.booktalk.global.security.CurrentUserResolver;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +42,12 @@ class MeetingServiceTest {
 	private BookRepository bookRepository;
 	@Mock
 	private CurrentUserResolver currentUserResolver;
+	@Mock
+	private MeetingBookRepository meetingBookRepository;
+	@Mock
+	private MeetingChatMessageRepository chatRepository;
+	@Mock
+	private ApplicationEventPublisher eventPublisher;
 
 	@InjectMocks
 	private MeetingService meetingService;
@@ -69,14 +79,59 @@ class MeetingServiceTest {
 	}
 
 	@Test
-	@DisplayName("생성자는 모임을 나갈 수 없다")
-	void host_cannot_leave() {
+	@DisplayName("모임장이 나가면 모임이 끝난다")
+	void host_leave_closes_meeting() {
+		given(currentUserResolver.getCurrentUser()).willReturn(host);
+		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		stubChatSave();
+
+		meetingService.leave(10L);
+
+		assertThat(meeting.getStatus()).isEqualTo(Meeting.MeetingStatus.CLOSED);
+		assertThat(meeting.getMembers()).contains(hostMember);
+	}
+
+	@Test
+	@DisplayName("모임장은 다른 멤버에게 모임장을 넘길 수 있고, 채팅에 기록이 남는다")
+	void host_transfers_host() {
+		given(currentUserResolver.getCurrentUser()).willReturn(host);
+		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		stubChatSave();
+
+		MeetingDetailResponse res = meetingService.transferHost(10L, 2L);
+
+		assertThat(meeting.isHostedBy(member)).isTrue();
+		assertThat(res.isHost()).isFalse();
+		assertThat(res.hostId()).isEqualTo(2L);
+		verify(chatRepository).save(any(MeetingChatMessage.class));
+	}
+
+	@Test
+	@DisplayName("모임장이 아니면 모임장을 넘길 수 없다")
+	void member_cannot_transfer_host() {
+		given(currentUserResolver.getCurrentUser()).willReturn(member);
+		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+
+		assertThatThrownBy(() -> meetingService.transferHost(10L, 2L))
+				.isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	@DisplayName("멤버가 아닌 사람에게는 모임장을 넘길 수 없다")
+	void cannot_transfer_to_non_member() {
 		given(currentUserResolver.getCurrentUser()).willReturn(host);
 		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
 
-		assertThatThrownBy(() -> meetingService.leave(10L))
-				.isInstanceOf(IllegalStateException.class)
-				.hasMessageContaining("생성자는 모임을 나갈 수 없습니다");
+		assertThatThrownBy(() -> meetingService.transferHost(10L, 99L))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	private void stubChatSave() {
+		given(chatRepository.save(any(MeetingChatMessage.class))).willAnswer(inv -> {
+			MeetingChatMessage m = inv.getArgument(0);
+			ReflectionTestUtils.setField(m, "id", 1L);
+			return m;
+		});
 	}
 
 	@Test
@@ -111,6 +166,7 @@ class MeetingServiceTest {
 	void host_can_close() {
 		given(currentUserResolver.getCurrentUser()).willReturn(host);
 		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		stubChatSave();
 
 		MeetingResponse closed = meetingService.close(10L);
 

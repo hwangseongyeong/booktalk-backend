@@ -30,9 +30,17 @@ public record MeetingDetailResponse(
 		String hostNickname,
 		String inviteToken,
 		LocalDateTime createdAt,
-		List<MeetingMemberResponse> members
+		List<MeetingMemberResponse> members,
+		Long hostId,
+		String description,
+		LocalDateTime closedAt,
+		List<MeetingBookHistoryResponse> books // 함께 읽은 책(오래된 순). 목록 응답 등에서는 빈 배열
 ) {
 	public static MeetingDetailResponse from(Meeting meeting, User me) {
+		return from(meeting, me, List.of());
+	}
+
+	public static MeetingDetailResponse from(Meeting meeting, User me, List<MeetingBookHistoryResponse> books) {
 		Long dday = meeting.getRecruitDeadline() != null
 				? ChronoUnit.DAYS.between(LocalDate.now(), meeting.getRecruitDeadline())
 				: null;
@@ -61,7 +69,11 @@ public record MeetingDetailResponse(
 				meeting.getHost().getNickname(),
 				joined ? meeting.getInviteToken() : null,
 				meeting.getCreatedAt(),
-				members
+				members,
+				meeting.getHost().getId(),
+				meeting.getDescription(),
+				meeting.getClosedAt(),
+				books
 		);
 	}
 }

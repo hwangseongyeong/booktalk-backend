@@ -3,6 +3,8 @@ package com.booktalk.domain.meeting.chat;
 import com.booktalk.domain.book.Book;
 import com.booktalk.domain.book.BookRepository;
 import com.booktalk.domain.meeting.Meeting;
+import com.booktalk.domain.meeting.MeetingBook;
+import com.booktalk.domain.meeting.MeetingBookRepository;
 import com.booktalk.domain.meeting.MeetingMemberRepository;
 import com.booktalk.domain.meeting.MeetingRepository;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatMessageResponse;
@@ -42,6 +44,7 @@ public class MeetingChatService {
 	private final MeetingChatMessageRepository chatRepository;
 	private final MeetingChatReactionRepository reactionRepository;
 	private final BookRepository bookRepository;
+	private final MeetingBookRepository meetingBookRepository;
 	private final CurrentUserResolver currentUserResolver;
 	private final ApplicationEventPublisher eventPublisher;
 
@@ -85,6 +88,9 @@ public class MeetingChatService {
 		}
 
 		meeting.changeBook(next);
+		// 함께 읽은 책 이력: 지금 책을 끝내고 새 책을 시작
+		meetingBookRepository.findByMeetingAndEndedAtIsNull(meeting).forEach(MeetingBook::end);
+		meetingBookRepository.save(MeetingBook.start(meeting, next));
 		MeetingChatMessage saved = chatRepository.save(
 				MeetingChatMessage.bookChange(meeting, me, prev.getTitle(), next.getTitle()));
 
@@ -98,6 +104,9 @@ public class MeetingChatService {
 	public MeetingChatMessageResponse send(Long meetingId, MeetingChatSendRequest request) {
 		User me = currentUserResolver.getCurrentUser();
 		Meeting meeting = getParticipatingMeeting(meetingId, me);
+		if (meeting.getStatus() == Meeting.MeetingStatus.CLOSED) {
+			throw new IllegalStateException("끝난 모임이에요. 글을 올릴 수 없어요.");
+		}
 
 		String content = request.content() != null ? request.content().strip() : null;
 		boolean hasContent = content != null && !content.isEmpty();

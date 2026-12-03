@@ -2,6 +2,8 @@ package com.booktalk.domain.meeting;
 
 import com.booktalk.domain.meeting.dto.MeetingCreateRequest;
 import com.booktalk.domain.meeting.dto.MeetingDetailResponse;
+import com.booktalk.domain.meeting.dto.MeetingHostTransferRequest;
+import com.booktalk.domain.meeting.dto.MeetingUpdateRequest;
 import com.booktalk.domain.meeting.dto.MeetingResponse;
 import com.booktalk.domain.meeting.dto.MeetingVisibilityRequest;
 import com.booktalk.global.common.ApiResponse;
@@ -92,6 +94,20 @@ public class MeetingController {
 	@PostMapping("/{id}/start")
 	public ApiResponse<MeetingResponse> start(@PathVariable Long id) {
 		return ApiResponse.success(meetingService.start(id));
+	}
+
+	/** 모임 이름·소개 수정(모임장) */
+	@PatchMapping("/{id}")
+	public ApiResponse<MeetingDetailResponse> update(@PathVariable Long id,
+			@Valid @RequestBody MeetingUpdateRequest request) {
+		return ApiResponse.success(meetingService.updateInfo(id, request));
+	}
+
+	/** 모임장 넘기기(모임장) */
+	@PostMapping("/{id}/host")
+	public ApiResponse<MeetingDetailResponse> transferHost(@PathVariable Long id,
+			@Valid @RequestBody MeetingHostTransferRequest request) {
+		return ApiResponse.success(meetingService.transferHost(id, request.userId()));
 	}
 
 	/** 모임 종료(리더) */

@@ -63,6 +63,8 @@ public class MeetingChatMessage {
 
 	public static final String TYPE_TEXT = "TEXT";
 	public static final String TYPE_BOOK_CHANGE = "BOOK_CHANGE";
+	public static final String TYPE_HOST_CHANGE = "HOST_CHANGE";
+	public static final String TYPE_MEETING_CLOSE = "MEETING_CLOSE";
 
 	// 모더레이션 soft-delete. true면 대화방 조회에서 숨긴다(복구 가능).
 	@Column(nullable = false)
@@ -79,6 +81,13 @@ public class MeetingChatMessage {
 		this.attachmentName = attachmentName;
 		this.attachmentSize = attachmentSize;
 		this.createdAt = LocalDateTime.now();
+	}
+
+	/** 모임장 넘기기·모임 끝내기 같은 시스템 메시지. 작성자는 행동한 사람, content는 화면에 그대로 보이는 문장. */
+	public static MeetingChatMessage system(Meeting meeting, User actor, String type, String content) {
+		MeetingChatMessage m = MeetingChatMessage.builder().meeting(meeting).user(actor).content(content).build();
+		m.messageType = type;
+		return m;
 	}
 
 	/** 다음 책 정하기 시스템 메시지. 작성자는 책을 정한 모임장. content는 목록 미리보기·관리자 화면용 문장. */

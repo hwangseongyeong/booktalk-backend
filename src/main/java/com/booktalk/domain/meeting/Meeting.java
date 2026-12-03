@@ -54,6 +54,13 @@ public class Meeting {
 	@Column(nullable = false)
 	private int capacity; // 정원
 
+	// 모임 소개(모임장이 수정). null이면 화면에서 모임 이름을 대신 보여준다.
+	@Column(length = 500)
+	private String description;
+
+	// 모임을 끝낸 시각(CLOSED일 때)
+	private LocalDateTime closedAt;
+
 	// 모집 마감일. D-day 계산 기준. null이면 마감일 미설정.
 	private LocalDate recruitDeadline;
 
@@ -69,8 +76,9 @@ public class Meeting {
 	private List<MeetingMember> members = new ArrayList<>();
 
 	@Builder
-	public Meeting(User host, Book book, String name, ReadingMode readingMode, Visibility visibility,
+	public Meeting(User host, Book book, String name, String description, ReadingMode readingMode, Visibility visibility,
 			int capacity, LocalDate recruitDeadline) {
+		this.description = (description == null || description.isBlank()) ? null : description.strip();
 		this.host = host;
 		this.book = book;
 		this.name = name;
@@ -103,6 +111,22 @@ public class Meeting {
 	/** 모임 종료(host만). 모집 중이든 진행 중이든 종료할 수 있다. */
 	public void close() {
 		this.status = MeetingStatus.CLOSED;
+		this.closedAt = LocalDateTime.now();
+	}
+
+	/** 모임장 넘기기(host만). 새 모임장은 멤버여야 한다(검증은 서비스). */
+	public void changeHost(User newHost) {
+		this.host = newHost;
+	}
+
+	/** 모임 이름·소개 수정(host만). null이면 그대로 둔다. */
+	public void updateInfo(String name, String description) {
+		if (name != null) {
+			this.name = name;
+		}
+		if (description != null) {
+			this.description = description.isBlank() ? null : description;
+		}
 	}
 
 	/** 주어진 사용자가 이 모임의 생성자(host)인지. */
