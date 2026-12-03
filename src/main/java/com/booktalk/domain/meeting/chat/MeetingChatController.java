@@ -4,6 +4,7 @@ import com.booktalk.domain.meeting.chat.dto.MeetingChatMessageResponse;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatReactRequest;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatReactionsResponse;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatSendRequest;
+import com.booktalk.domain.meeting.chat.dto.MeetingNextBookRequest;
 import com.booktalk.global.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,15 @@ public class MeetingChatController {
 			@Valid @RequestBody MeetingChatSendRequest request
 	) {
 		return ApiResponse.success(chatService.send(meetingId, request));
+	}
+
+	/** 다음 책 정하기(모임장). 모임 책을 바꾸고 채팅에 남긴 시스템 메시지를 반환한다. */
+	@PostMapping("/next-book")
+	public ApiResponse<MeetingChatMessageResponse> nextBook(
+			@PathVariable Long meetingId,
+			@Valid @RequestBody MeetingNextBookRequest request
+	) {
+		return ApiResponse.success(chatService.changeBook(meetingId, request));
 	}
 
 	/** 최근 메시지 윈도우의 리액션 집계(폴링으로 기존 메시지 변경분 반영용). */

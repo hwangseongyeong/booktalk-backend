@@ -115,6 +115,11 @@ public class Meeting {
 		return this.visibility == Visibility.PUBLIC;
 	}
 
+	/** 다음 책으로 교체(host만). 모임은 그대로 이어지고 읽는 책만 바뀐다. */
+	public void changeBook(Book book) {
+		this.book = book;
+	}
+
 	/** 공개 범위 전환(host만). */
 	public void changeVisibility(Visibility visibility) {
 		this.visibility = visibility;

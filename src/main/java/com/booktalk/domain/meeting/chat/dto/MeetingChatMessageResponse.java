@@ -26,7 +26,10 @@ public record MeetingChatMessageResponse(
 		Long attachmentSize,
 		LocalDateTime createdAt,
 		boolean mine,
-		List<ReactionSummary> reactions
+		List<ReactionSummary> reactions,
+		String type,          // TEXT | BOOK_CHANGE
+		String prevBookTitle, // BOOK_CHANGE일 때만
+		String nextBookTitle  // BOOK_CHANGE일 때만
 ) {
 	/** 이모지별 리액션 집계. mine=true면 현재 사용자가 그 이모지를 눌렀다는 뜻. */
 	public record ReactionSummary(String emoji, int count, boolean mine) {
@@ -69,7 +72,10 @@ public record MeetingChatMessageResponse(
 				message.getAttachmentSize(),
 				message.getCreatedAt(),
 				sender.getId().equals(currentUserId),
-				ReactionSummary.summarize(reactions, currentUserId)
+				ReactionSummary.summarize(reactions, currentUserId),
+				message.getMessageType(),
+				message.getPrevBookTitle(),
+				message.getNextBookTitle()
 		);
 	}
 }

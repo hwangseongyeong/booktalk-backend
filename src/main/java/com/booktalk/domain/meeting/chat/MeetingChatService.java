@@ -1,5 +1,7 @@
 package com.booktalk.domain.meeting.chat;
 
+import com.booktalk.domain.book.Book;
+import com.booktalk.domain.book.BookRepository;
 import com.booktalk.domain.meeting.Meeting;
 import com.booktalk.domain.meeting.MeetingMemberRepository;
 import com.booktalk.domain.meeting.MeetingRepository;
@@ -7,6 +9,7 @@ import com.booktalk.domain.meeting.chat.dto.MeetingChatMessageResponse;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatReactRequest;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatReactionsResponse;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatSendRequest;
+import com.booktalk.domain.meeting.chat.dto.MeetingNextBookRequest;
 import com.booktalk.domain.meeting.chat.realtime.ChatMessageCreatedEvent;
 import com.booktalk.domain.meeting.chat.realtime.ChatReactionChangedEvent;
 import com.booktalk.domain.user.User;
@@ -38,6 +41,7 @@ public class MeetingChatService {
 	private final MeetingMemberRepository meetingMemberRepository;
 	private final MeetingChatMessageRepository chatRepository;
 	private final MeetingChatReactionRepository reactionRepository;
+	private final BookRepository bookRepository;
 	private final CurrentUserResolver currentUserResolver;
 	private final ApplicationEventPublisher eventPublisher;
 
@@ -56,6 +60,37 @@ public class MeetingChatService {
 				.map(m -> MeetingChatMessageResponse.from(
 						m, me.getId(), reactionsByMessage.getOrDefault(m.getId(), List.of())))
 				.toList();
+	}
+
+	/**
+	 * 다음 책 정하기(모임장만). 모임 책을 바꾸고, 채팅에 '『이전 책』 끝 / 다음 책 정함 / 『새 책』 시작' 시스템 메시지를 남긴다.
+	 * 시스템 메시지는 일반 메시지처럼 실시간으로 전달돼 멤버들의 새 톡 표시(알림 역할)도 켠다.
+	 */
+	@Transactional
+	public MeetingChatMessageResponse changeBook(Long meetingId, MeetingNextBookRequest request) {
+		User me = currentUserResolver.getCurrentUser();
+		Meeting meeting = getParticipatingMeeting(meetingId, me);
+
+		if (!meeting.isHostedBy(me)) {
+			throw new IllegalStateException("다음 책은 모임장만 정할 수 있어요.");
+		}
+		if (meeting.getStatus() == Meeting.MeetingStatus.CLOSED) {
+			throw new IllegalStateException("끝난 모임이에요.");
+		}
+		Book next = bookRepository.findById(request.bookId())
+				.orElseThrow(() -> new IllegalArgumentException("존재하지 않는 책입니다. id=" + request.bookId()));
+		Book prev = meeting.getBook();
+		if (prev.getId().equals(next.getId())) {
+			throw new IllegalArgumentException("지금 읽고 있는 책이에요. 다른 책을 골라주세요.");
+		}
+
+		meeting.changeBook(next);
+		MeetingChatMessage saved = chatRepository.save(
+				MeetingChatMessage.bookChange(meeting, me, prev.getTitle(), next.getTitle()));
+
+		MeetingChatMessageResponse response = MeetingChatMessageResponse.from(saved, me.getId(), List.of());
+		eventPublisher.publishEvent(new ChatMessageCreatedEvent(meetingId, response));
+		return response;
 	}
 
 	/** 메시지 전송. 참여자만 가능. */

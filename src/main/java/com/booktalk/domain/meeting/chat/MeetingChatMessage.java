@@ -50,6 +50,20 @@ public class MeetingChatMessage {
 	@Column(nullable = false)
 	private LocalDateTime createdAt;
 
+	// TEXT(일반) | BOOK_CHANGE(모임장이 다음 책을 정함 — 채팅에 구분선으로 표시)
+	@Column(name = "message_type", nullable = false, length = 20)
+	private String messageType = TYPE_TEXT;
+
+	// BOOK_CHANGE일 때 이전/다음 책 제목 스냅샷
+	@Column(length = 255)
+	private String prevBookTitle;
+
+	@Column(length = 255)
+	private String nextBookTitle;
+
+	public static final String TYPE_TEXT = "TEXT";
+	public static final String TYPE_BOOK_CHANGE = "BOOK_CHANGE";
+
 	// 모더레이션 soft-delete. true면 대화방 조회에서 숨긴다(복구 가능).
 	@Column(nullable = false)
 	private boolean deleted = false;
@@ -65,6 +79,19 @@ public class MeetingChatMessage {
 		this.attachmentName = attachmentName;
 		this.attachmentSize = attachmentSize;
 		this.createdAt = LocalDateTime.now();
+	}
+
+	/** 다음 책 정하기 시스템 메시지. 작성자는 책을 정한 모임장. content는 목록 미리보기·관리자 화면용 문장. */
+	public static MeetingChatMessage bookChange(Meeting meeting, User host, String prevBookTitle, String nextBookTitle) {
+		MeetingChatMessage m = MeetingChatMessage.builder()
+				.meeting(meeting)
+				.user(host)
+				.content(host.getNickname() + "님이 다음 책을 『" + nextBookTitle + "』(으)로 정했어요")
+				.build();
+		m.messageType = TYPE_BOOK_CHANGE;
+		m.prevBookTitle = prevBookTitle;
+		m.nextBookTitle = nextBookTitle;
+		return m;
 	}
 
 	public boolean isDeleted() {
