@@ -3,6 +3,7 @@ package com.booktalk.domain.user;
 import com.booktalk.domain.meeting.Meeting;
 import com.booktalk.domain.meeting.MeetingMember;
 import com.booktalk.domain.meeting.MeetingMemberRepository;
+import com.booktalk.domain.meeting.MeetingService;
 import com.booktalk.domain.readingrecord.ReadingRecordRepository;
 import com.booktalk.domain.user.dto.UserProfileResponse;
 import com.booktalk.domain.user.dto.UserSettingsRequest;
@@ -20,6 +21,7 @@ public class UserService {
     private final CurrentUserResolver currentUserResolver;
     private final ReadingRecordRepository readingRecordRepository;
     private final MeetingMemberRepository meetingMemberRepository;
+    private final MeetingService meetingService;
 
     public UserProfileResponse getMyProfile() {
         return UserProfileResponse.from(currentUserResolver.getCurrentUser());
@@ -64,9 +66,8 @@ public class UserService {
         for (MeetingMember member : meetingMemberRepository.findByUserOrderByMeetingIdDesc(user)) {
             Meeting meeting = member.getMeeting();
             if (meeting.isHostedBy(user)) {
-                if (meeting.getStatus() != Meeting.MeetingStatus.CLOSED) {
-                    meeting.close();
-                }
+                // 모임 끝내기와 같은 경로: 읽던 책 이력 종료 + 채팅에 '모임을 끝냈어요' (이미 끝났으면 아무것도 안 함)
+                meetingService.closeWithMessage(meeting, user);
             } else {
                 meeting.getMembers().remove(member);
                 meetingMemberRepository.delete(member);

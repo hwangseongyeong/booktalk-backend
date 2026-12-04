@@ -2,10 +2,12 @@ package com.booktalk.domain.booknote;
 
 import com.booktalk.domain.booknote.dto.BookNoteCreateRequest;
 import com.booktalk.domain.booknote.dto.BookNoteResponse;
+import com.booktalk.domain.booknote.dto.BookNoteUpdateRequest;
 import com.booktalk.global.common.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,6 +42,12 @@ public class BookNoteController {
     @GetMapping("/{id}")
     public ApiResponse<BookNoteResponse> getNote(@PathVariable Long id) {
         return ApiResponse.success(bookNoteService.getMyNote(id));
+    }
+
+    /** 혼자 기록 수정(본인 것만). 보낸 필드만 반영 */
+    @PatchMapping("/{id}")
+    public ApiResponse<BookNoteResponse> update(@PathVariable Long id, @RequestBody BookNoteUpdateRequest request) {
+        return ApiResponse.success(bookNoteService.update(id, request));
     }
 
     /** 혼자 기록 삭제 */

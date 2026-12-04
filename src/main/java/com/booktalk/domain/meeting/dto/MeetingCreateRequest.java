@@ -2,6 +2,7 @@ package com.booktalk.domain.meeting.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
@@ -15,7 +16,7 @@ public record MeetingCreateRequest(
 		@NotBlank(message = "읽는 방식(readingMode)은 필수입니다.") String readingMode, // TOGETHER | SOLO
 		@NotNull(message = "bookId는 필수입니다.") Long bookId,
 		@NotBlank(message = "모임 이름은 필수입니다.") String name,
-		String description,        // 모임 소개(선택)
+		@Size(max = 500, message = "모임 소개는 500자까지 쓸 수 있어요.") String description, // 모임 소개(선택)
 		String visibility,         // PUBLIC | PRIVATE, 생략 시 PUBLIC(공개)
 		Integer capacity,          // 생략 시 기본 정원
 		LocalDate recruitDeadline  // 생략 시 오늘 + 기본 모집기간

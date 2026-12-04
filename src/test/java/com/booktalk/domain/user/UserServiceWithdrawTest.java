@@ -28,6 +28,7 @@ class UserServiceWithdrawTest {
 	@Mock private CurrentUserResolver currentUserResolver;
 	@Mock private ReadingRecordRepository readingRecordRepository;
 	@Mock private MeetingMemberRepository meetingMemberRepository;
+	@Mock private com.booktalk.domain.meeting.MeetingService meetingService;
 	@InjectMocks private UserService userService;
 
 	private User user(Long id, String nickname) {
@@ -62,7 +63,7 @@ class UserServiceWithdrawTest {
 		userService.withdraw();
 
 		verify(readingRecordRepository).deleteByUser(me);
-		assertThat(mine.getStatus()).isEqualTo(Meeting.MeetingStatus.CLOSED);
+		verify(meetingService).closeWithMessage(mine, me); // 모임장인 모임은 끝내기 경로로 종료
 		verify(meetingMemberRepository, never()).delete(mineMember);
 		verify(meetingMemberRepository).delete(othersMember);
 		assertThat(others.getMembers()).doesNotContain(othersMember);

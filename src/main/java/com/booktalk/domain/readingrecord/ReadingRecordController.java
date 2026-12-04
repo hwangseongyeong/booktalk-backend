@@ -52,6 +52,12 @@ public class ReadingRecordController {
         return ApiResponse.success(readingRecordService.complete(id, request));
     }
 
+    /** 완독 → 읽는 중으로 되돌리기(실수로 완독 처리한 경우). 리뷰 값은 남기고 완독일만 비운다. */
+    @PatchMapping("/{id}/reopen")
+    public ApiResponse<ReadingRecordResponse> reopen(@PathVariable Long id) {
+        return ApiResponse.success(readingRecordService.reopen(id));
+    }
+
     /** 독서 기록 삭제 — 담아둔·독서중·완독 모두 삭제할 수 있다. */
     @DeleteMapping("/{id}")
     public ApiResponse<Void> cancelReading(@PathVariable Long id) {

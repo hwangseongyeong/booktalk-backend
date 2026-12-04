@@ -27,7 +27,7 @@ public record MeetingChatMessageResponse(
 		LocalDateTime createdAt,
 		boolean mine,
 		List<ReactionSummary> reactions,
-		String type,          // TEXT | BOOK_CHANGE
+		String type,          // TEXT | BOOK_CHANGE | HOST_CHANGE | MEETING_CLOSE
 		String prevBookTitle, // BOOK_CHANGE일 때만
 		String nextBookTitle  // BOOK_CHANGE일 때만
 ) {

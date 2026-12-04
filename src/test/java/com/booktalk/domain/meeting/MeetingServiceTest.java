@@ -95,7 +95,7 @@ class MeetingServiceTest {
 	@DisplayName("모임장은 다른 멤버에게 모임장을 넘길 수 있고, 채팅에 기록이 남는다")
 	void host_transfers_host() {
 		given(currentUserResolver.getCurrentUser()).willReturn(host);
-		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		given(meetingRepository.findByIdForUpdate(10L)).willReturn(Optional.of(meeting));
 		stubChatSave();
 
 		MeetingDetailResponse res = meetingService.transferHost(10L, 2L);
@@ -110,7 +110,7 @@ class MeetingServiceTest {
 	@DisplayName("모임장이 아니면 모임장을 넘길 수 없다")
 	void member_cannot_transfer_host() {
 		given(currentUserResolver.getCurrentUser()).willReturn(member);
-		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		given(meetingRepository.findByIdForUpdate(10L)).willReturn(Optional.of(meeting));
 
 		assertThatThrownBy(() -> meetingService.transferHost(10L, 2L))
 				.isInstanceOf(IllegalStateException.class);
@@ -120,7 +120,7 @@ class MeetingServiceTest {
 	@DisplayName("멤버가 아닌 사람에게는 모임장을 넘길 수 없다")
 	void cannot_transfer_to_non_member() {
 		given(currentUserResolver.getCurrentUser()).willReturn(host);
-		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		given(meetingRepository.findByIdForUpdate(10L)).willReturn(Optional.of(meeting));
 
 		assertThatThrownBy(() -> meetingService.transferHost(10L, 99L))
 				.isInstanceOf(IllegalArgumentException.class);
@@ -154,7 +154,7 @@ class MeetingServiceTest {
 	@DisplayName("생성자만 모임을 종료할 수 있다")
 	void only_host_can_close() {
 		given(currentUserResolver.getCurrentUser()).willReturn(member);
-		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		given(meetingRepository.findByIdForUpdate(10L)).willReturn(Optional.of(meeting));
 
 		assertThatThrownBy(() -> meetingService.close(10L))
 				.isInstanceOf(IllegalStateException.class)
@@ -165,7 +165,7 @@ class MeetingServiceTest {
 	@DisplayName("생성자는 모임을 종료할 수 있다")
 	void host_can_close() {
 		given(currentUserResolver.getCurrentUser()).willReturn(host);
-		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		given(meetingRepository.findByIdForUpdate(10L)).willReturn(Optional.of(meeting));
 		stubChatSave();
 
 		MeetingResponse closed = meetingService.close(10L);

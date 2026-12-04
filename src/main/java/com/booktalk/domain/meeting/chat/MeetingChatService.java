@@ -72,7 +72,12 @@ public class MeetingChatService {
 	@Transactional
 	public MeetingChatMessageResponse changeBook(Long meetingId, MeetingNextBookRequest request) {
 		User me = currentUserResolver.getCurrentUser();
-		Meeting meeting = getParticipatingMeeting(meetingId, me);
+		// 연타해도 한 번만 반영되도록 모임 행을 잠그고 읽는다
+		Meeting meeting = meetingRepository.findByIdForUpdate(meetingId)
+				.orElseThrow(() -> new IllegalArgumentException("존재하지 않는 모임입니다. id=" + meetingId));
+		if (!meetingMemberRepository.existsByMeetingAndUser(meeting, me)) {
+			throw new IllegalStateException("참여 중인 모임에서만 대화할 수 있습니다.");
+		}
 
 		if (!meeting.isHostedBy(me)) {
 			throw new IllegalStateException("다음 책은 모임장만 정할 수 있어요.");

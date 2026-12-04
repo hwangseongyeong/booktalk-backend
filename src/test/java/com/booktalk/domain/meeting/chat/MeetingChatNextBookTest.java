@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -60,7 +61,8 @@ class MeetingChatNextBookTest {
 		meeting = Meeting.builder()
 				.host(host).book(current).name("한 장씩 읽고 문장을 나눠요")
 				.readingMode(Meeting.ReadingMode.TOGETHER).capacity(6).build();
-		given(meetingRepository.findById(10L)).willReturn(Optional.of(meeting));
+		lenient().when(meetingRepository.findById(10L)).thenReturn(Optional.of(meeting));
+		lenient().when(meetingRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(meeting));
 	}
 
 	@Test

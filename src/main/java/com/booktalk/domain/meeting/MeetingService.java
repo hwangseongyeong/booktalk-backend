@@ -225,7 +225,7 @@ public class MeetingService {
 	@Transactional
 	public MeetingResponse close(Long id) {
 		User me = currentUserResolver.getCurrentUser();
-		Meeting meeting = getMeetingOrThrow(id);
+		Meeting meeting = getMeetingForUpdate(id);
 
 		if (!meeting.isHostedBy(me)) {
 			throw new IllegalStateException("모임 생성자만 모임을 종료할 수 있습니다.");
@@ -242,9 +242,12 @@ public class MeetingService {
 	@Transactional
 	public MeetingDetailResponse updateInfo(Long id, MeetingUpdateRequest request) {
 		User me = currentUserResolver.getCurrentUser();
-		Meeting meeting = getMeetingOrThrow(id);
+		Meeting meeting = getMeetingForUpdate(id);
 		if (!meeting.isHostedBy(me)) {
 			throw new IllegalStateException("모임 소개는 모임장만 고칠 수 있어요.");
+		}
+		if (meeting.getStatus() == Meeting.MeetingStatus.CLOSED) {
+			throw new IllegalStateException("끝난 모임이에요.");
 		}
 		String name = request.name() != null ? request.name().strip() : null;
 		if (name != null && name.isEmpty()) {
@@ -262,7 +265,7 @@ public class MeetingService {
 	@Transactional
 	public MeetingDetailResponse transferHost(Long id, Long newHostUserId) {
 		User me = currentUserResolver.getCurrentUser();
-		Meeting meeting = getMeetingOrThrow(id);
+		Meeting meeting = getMeetingForUpdate(id);
 		if (!meeting.isHostedBy(me)) {
 			throw new IllegalStateException("모임장만 모임장을 넘길 수 있어요.");
 		}
@@ -284,8 +287,15 @@ public class MeetingService {
 		return detail(meeting, me);
 	}
 
-	/** 모임 끝내기 + 지금 읽던 책 이력 종료 + 채팅에 'B님이 모임을 끝냈어요'. */
-	private void closeWithMessage(Meeting meeting, User me) {
+	/**
+	 * 모임 끝내기 + 지금 읽던 책 이력 종료 + 채팅에 'B님이 모임을 끝냈어요'.
+	 * 모임장이 끝내기·나가기·탈퇴할 때 모두 이 경로를 쓴다(UserService.withdraw 포함).
+	 */
+	@Transactional
+	public void closeWithMessage(Meeting meeting, User me) {
+		if (meeting.getStatus() == Meeting.MeetingStatus.CLOSED) {
+			return;
+		}
 		meeting.close();
 		meetingBookRepository.findByMeetingAndEndedAtIsNull(meeting).forEach(MeetingBook::end);
 		postSystemMessage(meeting, me, MeetingChatMessage.TYPE_MEETING_CLOSE, me.getNickname() + "님이 모임을 끝냈어요");
@@ -306,6 +316,11 @@ public class MeetingService {
 	}
 
 	// ---------- 내부 헬퍼 ----------
+	private Meeting getMeetingForUpdate(Long id) {
+		return meetingRepository.findByIdForUpdate(id)
+				.orElseThrow(() -> new IllegalArgumentException("존재하지 않는 모임입니다. id=" + id));
+	}
+
 	private Meeting getMeetingOrThrow(Long id) {
 		return meetingRepository.findById(id)
 				.orElseThrow(() -> new IllegalArgumentException("존재하지 않는 모임입니다. id=" + id));

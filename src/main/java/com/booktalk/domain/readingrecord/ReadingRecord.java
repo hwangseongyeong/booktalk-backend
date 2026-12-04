@@ -98,6 +98,17 @@ public class ReadingRecord {
 		this.myWords = words;
 	}
 
+	/**
+	 * 완독(COMPLETED) → 읽는 중(READING)으로 되돌린다. 실수로 완독 처리한 경우용.
+	 * - endDate는 비운다: 완독일 기준 통계(월별 서재·북박스)와 완독 정렬에서 빠지도록.
+	 * - 별점·한줄평·감상 태그·완독량은 남긴다: 되돌리기를 잘못 눌러도 리뷰가 사라지지 않고,
+	 *   다시 완독할 때 완독 화면이 이 값으로 폼을 채운다. 읽는 중 목록/화면에서는 이 값들을 쓰지 않는다.
+	 */
+	public void reopen() {
+		this.status = ReadingStatus.READING;
+		this.endDate = null;
+	}
+
 	public enum ReadingStatus {
 		WISHLIST, READING, COMPLETED
 	}

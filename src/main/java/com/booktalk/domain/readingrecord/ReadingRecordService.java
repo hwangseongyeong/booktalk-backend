@@ -119,6 +119,19 @@ public class ReadingRecordService {
         return ReadingRecordResponse.from(record);
     }
 
+    /** 완독한 책을 읽는 중으로 되돌린다(실수로 완독 처리한 경우). 완독 기록만 가능하다. */
+    @Transactional
+    public ReadingRecordResponse reopen(Long id) {
+        ReadingRecord record = getOwnedRecord(id);
+
+        if (record.getStatus() != ReadingRecord.ReadingStatus.COMPLETED) {
+            throw new IllegalStateException("완독한 책만 읽는 중으로 되돌릴 수 있습니다.");
+        }
+
+        record.reopen();
+        return ReadingRecordResponse.from(record);
+    }
+
     /**
      * 내 독서 기록을 삭제한다. 상태(담아둔·독서중·완독)와 상관없이 모두 삭제할 수 있다.
      * 완독 기록을 지우면 리뷰·북박스 통계에서도 빠진다.

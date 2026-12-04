@@ -61,6 +61,13 @@ public class BookNote {
 		return this.deleted;
 	}
 
+	/** 혼자 기록 수정. 호출 측에서 최종 상태(사진·글 중 하나 이상)를 검증한 뒤 부른다. */
+	public void update(Book book, String imageUrl, String content) {
+		this.book = book;
+		this.imageUrl = imageUrl;
+		this.content = content;
+	}
+
 	public void softDelete() {
 		this.deleted = true;
 	}
