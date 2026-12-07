@@ -15,6 +15,7 @@ import com.booktalk.domain.meeting.chat.dto.MeetingNextBookRequest;
 import com.booktalk.domain.meeting.chat.realtime.ChatMessageCreatedEvent;
 import com.booktalk.domain.meeting.chat.realtime.ChatMessageDeletedEvent;
 import com.booktalk.domain.meeting.chat.realtime.ChatReactionChangedEvent;
+import com.booktalk.domain.notification.NotificationService;
 import com.booktalk.domain.user.User;
 import com.booktalk.global.security.CurrentUserResolver;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class MeetingChatService {
 	private final MeetingBookRepository meetingBookRepository;
 	private final CurrentUserResolver currentUserResolver;
 	private final ApplicationEventPublisher eventPublisher;
+	private final NotificationService notificationService;
 
 	/** 모임 메시지 목록. afterId가 있으면 그 이후의 새 메시지만(폴링). 참여자만 조회 가능. */
 	public List<MeetingChatMessageResponse> getMessages(Long meetingId, Long afterId) {
@@ -144,6 +146,9 @@ public class MeetingChatService {
 						.attachmentSize(hasAttachment ? request.attachmentSize() : null)
 						.build());
 
+		// 다른 멤버들에게 알림을 남긴다(보낸 사람·알림 끈 사용자 제외).
+		notificationService.notifyChatMessage(meeting, me, saved);
+
 		// 새 메시지에는 아직 리액션이 없다.
 		MeetingChatMessageResponse response = MeetingChatMessageResponse.from(saved, me.getId(), List.of());
 		// 커밋 이후 참여자들에게 브로드캐스트(수신자는 senderId로 mine을 재계산).
@@ -176,6 +181,7 @@ public class MeetingChatService {
 		}
 
 		message.softDelete();
+		notificationService.deleteForMessage(messageId);
 		eventPublisher.publishEvent(new ChatMessageDeletedEvent(meetingId, messageId));
 	}
 

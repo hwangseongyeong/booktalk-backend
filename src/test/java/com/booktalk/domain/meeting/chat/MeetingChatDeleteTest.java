@@ -41,6 +41,7 @@ class MeetingChatDeleteTest {
 	@Mock private MeetingBookRepository meetingBookRepository;
 	@Mock private CurrentUserResolver currentUserResolver;
 	@Mock private ApplicationEventPublisher eventPublisher;
+	@Mock private com.booktalk.domain.notification.NotificationService notificationService;
 
 	@InjectMocks
 	private MeetingChatService chatService;
