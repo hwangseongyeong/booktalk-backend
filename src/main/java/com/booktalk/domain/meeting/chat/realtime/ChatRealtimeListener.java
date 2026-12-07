@@ -34,6 +34,11 @@ public class ChatRealtimeListener {
 				new ReactionEnvelope("REACTION", event.messageId(), event.reactions()));
 	}
 
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onMessageDeleted(ChatMessageDeletedEvent event) {
+		broadcast(event.meetingId(), new DeleteEnvelope("DELETE", event.messageId()));
+	}
+
 	private void broadcast(Long meetingId, Object envelope) {
 		try {
 			registry.broadcast(meetingId, objectMapper.writeValueAsString(envelope));
@@ -43,6 +48,9 @@ public class ChatRealtimeListener {
 	}
 
 	private record MessageEnvelope(String type, MeetingChatMessageResponse message) {
+	}
+
+	private record DeleteEnvelope(String type, Long messageId) {
 	}
 
 	private record ReactionEnvelope(

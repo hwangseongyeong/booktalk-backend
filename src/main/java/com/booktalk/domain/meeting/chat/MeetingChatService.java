@@ -13,6 +13,7 @@ import com.booktalk.domain.meeting.chat.dto.MeetingChatReactionsResponse;
 import com.booktalk.domain.meeting.chat.dto.MeetingChatSendRequest;
 import com.booktalk.domain.meeting.chat.dto.MeetingNextBookRequest;
 import com.booktalk.domain.meeting.chat.realtime.ChatMessageCreatedEvent;
+import com.booktalk.domain.meeting.chat.realtime.ChatMessageDeletedEvent;
 import com.booktalk.domain.meeting.chat.realtime.ChatReactionChangedEvent;
 import com.booktalk.domain.user.User;
 import com.booktalk.global.security.CurrentUserResolver;
@@ -148,6 +149,34 @@ public class MeetingChatService {
 		// 커밋 이후 참여자들에게 브로드캐스트(수신자는 senderId로 mine을 재계산).
 		eventPublisher.publishEvent(new ChatMessageCreatedEvent(meetingId, response));
 		return response;
+	}
+
+	/**
+	 * 내 메시지 삭제(soft-delete). 참여자이면서 보낸 사람만 가능하고, 시스템 메시지는 지울 수 없다.
+	 * 커밋 이후 참여자들에게 삭제를 브로드캐스트해 화면에서 바로 사라지게 한다.
+	 */
+	@Transactional
+	public void delete(Long meetingId, Long messageId) {
+		User me = currentUserResolver.getCurrentUser();
+		Meeting meeting = getParticipatingMeeting(meetingId, me);
+
+		MeetingChatMessage message = chatRepository.findById(messageId)
+				.orElseThrow(() -> new IllegalArgumentException("존재하지 않는 메시지입니다. id=" + messageId));
+		if (!message.getMeeting().getId().equals(meeting.getId())) {
+			throw new IllegalArgumentException("해당 모임의 메시지가 아닙니다.");
+		}
+		if (message.isDeleted()) {
+			return; // 이미 지워졌으면 그대로 성공 처리(연타·중복 요청)
+		}
+		if (!MeetingChatMessage.TYPE_TEXT.equals(message.getMessageType())) {
+			throw new IllegalStateException("이 메시지는 삭제할 수 없어요.");
+		}
+		if (message.getUser() == null || !message.getUser().getId().equals(me.getId())) {
+			throw new IllegalStateException("내가 보낸 메시지만 삭제할 수 있어요.");
+		}
+
+		message.softDelete();
+		eventPublisher.publishEvent(new ChatMessageDeletedEvent(meetingId, messageId));
 	}
 
 	/**
