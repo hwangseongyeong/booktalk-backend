@@ -28,6 +28,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 			+ "where n.user = :user and n.meetingId = :meetingId and n.readAt is null")
 	int markMeetingRead(@Param("user") User user, @Param("meetingId") Long meetingId, @Param("now") LocalDateTime now);
 
+	/** 회원탈퇴: 내가 받은 알림 전부 삭제. */
+	@Modifying
+	@Query("delete from Notification n where n.user = :user")
+	int deleteByUser(@Param("user") User user);
+
 	@Modifying
 	@Query("delete from Notification n where n.messageId = :messageId")
 	int deleteByMessageId(@Param("messageId") Long messageId);

@@ -18,6 +18,9 @@ public interface BookNoteRepository extends JpaRepository<BookNote, Long> {
 
     long countByUser(User user);
 
+    // 회원탈퇴: soft-delete된 것까지 포함한 본인 기록 전부(첨부 이미지 정리용)
+    List<BookNote> findByUser(User user);
+
     // 어드민 모더레이션: 삭제되지 않은 전체 기록(최신순).
     Page<BookNote> findByDeletedFalseOrderByIdDesc(Pageable pageable);
 }

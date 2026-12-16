@@ -1,10 +1,15 @@
 package com.booktalk.domain.user;
 
+import com.booktalk.domain.booknote.BookNote;
+import com.booktalk.domain.booknote.BookNoteRepository;
+import com.booktalk.domain.feedback.FeedbackRepository;
 import com.booktalk.domain.meeting.Meeting;
 import com.booktalk.domain.meeting.MeetingMember;
 import com.booktalk.domain.meeting.MeetingMemberRepository;
 import com.booktalk.domain.meeting.MeetingService;
+import com.booktalk.domain.notification.NotificationRepository;
 import com.booktalk.domain.readingrecord.ReadingRecordRepository;
+import com.booktalk.domain.upload.UploadService;
 import com.booktalk.domain.user.dto.UserProfileResponse;
 import com.booktalk.domain.user.dto.UserSettingsRequest;
 import com.booktalk.domain.user.dto.UserUpdateRequest;
@@ -12,6 +17,9 @@ import com.booktalk.global.security.CurrentUserResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +30,10 @@ public class UserService {
     private final ReadingRecordRepository readingRecordRepository;
     private final MeetingMemberRepository meetingMemberRepository;
     private final MeetingService meetingService;
+    private final BookNoteRepository bookNoteRepository;
+    private final FeedbackRepository feedbackRepository;
+    private final NotificationRepository notificationRepository;
+    private final UploadService uploadService;
 
     public UserProfileResponse getMyProfile() {
         return UserProfileResponse.from(currentUserResolver.getCurrentUser());
@@ -53,8 +65,9 @@ public class UserService {
 
     /**
      * 회원탈퇴.
-     * - 개인 기록(담아둔 책·독서중·완독)은 삭제한다.
-     * - 북메이트 대화·혼자 북톡 등 다른 사람과 공유한 글은 남기고 작성자를 '탈퇴한 사용자'로 익명화한다.
+     * - 개인 기록(담아둔 책·독서중·완독), 혼자 북톡 글, 피드백, 받은 알림은 삭제한다.
+     * - 혼자 북톡 사진과 직접 올린 프로필 사진 파일도 커밋 뒤 저장소에서 지운다(외부 소셜 프로필 URL은 건너뜀).
+     * - 함께 북톡(모임 채팅) 메시지는 다른 사람과 나눈 대화라 남기고, 작성자를 '탈퇴한 사용자'로 익명화한다.
      * - 내가 만든 모임은 종료하고, 참여 중인 모임에서는 나간다.
      */
     @Transactional
@@ -62,6 +75,14 @@ public class UserService {
         User user = currentUserResolver.getCurrentUser();
 
         readingRecordRepository.deleteByUser(user);
+
+        List<String> imageUrls = new ArrayList<>();
+        List<BookNote> notes = bookNoteRepository.findByUser(user);
+        notes.forEach(n -> imageUrls.add(n.getImageUrl()));
+        bookNoteRepository.deleteAll(notes);
+        feedbackRepository.deleteByUser(user);
+        notificationRepository.deleteByUser(user);
+        imageUrls.add(user.getProfileImageUrl());
 
         for (MeetingMember member : meetingMemberRepository.findByUserOrderByMeetingIdDesc(user)) {
             Meeting meeting = member.getMeeting();
@@ -75,5 +96,6 @@ public class UserService {
         }
 
         user.withdraw();
+        uploadService.deleteImagesAfterCommit(imageUrls);
     }
 }

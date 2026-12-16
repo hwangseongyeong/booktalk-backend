@@ -11,6 +11,9 @@ import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
@@ -24,7 +27,10 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -188,6 +194,65 @@ public class UploadService {
             case "gif" -> MediaType.IMAGE_GIF;
             default -> MediaType.APPLICATION_OCTET_STREAM;
         };
+    }
+
+    // ---------- 삭제 ----------
+
+    /**
+     * 이 서비스가 저장한 이미지들을 지운다(회원탈퇴 등).
+     * DB 트랜잭션이 커밋된 뒤에 지워서, 롤백되면 파일이 남는다(파일만 사라지는 일은 없게).
+     * 외부 URL(예: 카카오 프로필 사진)이나 형식이 다른 값은 건너뛴다. 삭제 실패는 로그만 남긴다.
+     */
+    public void deleteImagesAfterCommit(Collection<String> urls) {
+        List<String> keys = urls.stream().map(this::imageKeyOf).filter(Objects::nonNull).distinct().toList();
+        if (keys.isEmpty()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    keys.forEach(UploadService.this::deleteImageQuietly);
+                }
+            });
+        } else {
+            keys.forEach(this::deleteImageQuietly);
+        }
+    }
+
+    /** 이 서비스가 발급한 이미지 URL이면 저장 키(yyyyMMdd/uuid.ext)를, 아니면 null을 돌려준다. */
+    String imageKeyOf(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        String key = null;
+        String proxyPrefix = "/api/v1/uploads/images/";
+        if (url.startsWith(proxyPrefix)) {
+            key = url.substring(proxyPrefix.length());
+        } else if (publicBaseUrl != null && url.startsWith(publicBaseUrl + "/" + S3_PREFIX)) {
+            key = url.substring((publicBaseUrl + "/" + S3_PREFIX).length());
+        }
+        if (key == null) {
+            return null;
+        }
+        try {
+            validateFilename(key);
+            return key;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private void deleteImageQuietly(String key) {
+        try {
+            if (useS3) {
+                s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(S3_PREFIX + key).build());
+            }
+            // 로컬 모드 파일, 또는 S3 전환 전 로컬에 저장된 레거시 파일
+            Files.deleteIfExists(resolveSafe(key));
+        } catch (Exception e) {
+            log.warn("이미지 삭제 실패(key={}): {}", key, e.getMessage());
+        }
     }
 
     // ---------- 일반 파일(문서류) ----------

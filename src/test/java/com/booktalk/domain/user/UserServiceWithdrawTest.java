@@ -1,10 +1,15 @@
 package com.booktalk.domain.user;
 
 import com.booktalk.domain.book.Book;
+import com.booktalk.domain.booknote.BookNote;
+import com.booktalk.domain.booknote.BookNoteRepository;
+import com.booktalk.domain.feedback.FeedbackRepository;
 import com.booktalk.domain.meeting.Meeting;
 import com.booktalk.domain.meeting.MeetingMember;
 import com.booktalk.domain.meeting.MeetingMemberRepository;
+import com.booktalk.domain.notification.NotificationRepository;
 import com.booktalk.domain.readingrecord.ReadingRecordRepository;
+import com.booktalk.domain.upload.UploadService;
 import com.booktalk.global.security.CurrentUserResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,7 +26,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-/** 회원탈퇴: 개인 기록 삭제, 모임 처리(내가 만든 모임 종료 / 참여 모임 나가기), 계정 익명화. */
+/** 회원탈퇴: 개인 기록·혼자 북톡·피드백·알림·업로드 이미지 삭제, 모임 처리(내가 만든 모임 종료 / 참여 모임 나가기), 계정 익명화. */
 @ExtendWith(MockitoExtension.class)
 class UserServiceWithdrawTest {
 
@@ -29,6 +34,10 @@ class UserServiceWithdrawTest {
 	@Mock private ReadingRecordRepository readingRecordRepository;
 	@Mock private MeetingMemberRepository meetingMemberRepository;
 	@Mock private com.booktalk.domain.meeting.MeetingService meetingService;
+	@Mock private BookNoteRepository bookNoteRepository;
+	@Mock private FeedbackRepository feedbackRepository;
+	@Mock private NotificationRepository notificationRepository;
+	@Mock private UploadService uploadService;
 	@InjectMocks private UserService userService;
 
 	private User user(Long id, String nickname) {
@@ -59,10 +68,16 @@ class UserServiceWithdrawTest {
 
 		given(currentUserResolver.getCurrentUser()).willReturn(me);
 		given(meetingMemberRepository.findByUserOrderByMeetingIdDesc(me)).willReturn(List.of(mineMember, othersMember));
+		BookNote note = new BookNote(me, null, "/api/v1/uploads/images/20261201/a.jpg", "메모");
+		given(bookNoteRepository.findByUser(me)).willReturn(List.of(note));
 
 		userService.withdraw();
 
 		verify(readingRecordRepository).deleteByUser(me);
+		verify(bookNoteRepository).deleteAll(List.of(note));
+		verify(feedbackRepository).deleteByUser(me);
+		verify(notificationRepository).deleteByUser(me);
+		verify(uploadService).deleteImagesAfterCommit(List.of("/api/v1/uploads/images/20261201/a.jpg", "https://img/1"));
 		verify(meetingService).closeWithMessage(mine, me); // 모임장인 모임은 끝내기 경로로 종료
 		verify(meetingMemberRepository, never()).delete(mineMember);
 		verify(meetingMemberRepository).delete(othersMember);
