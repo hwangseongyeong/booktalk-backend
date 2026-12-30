@@ -1,5 +1,6 @@
 package com.booktalk.domain.user;
 
+import com.booktalk.domain.block.UserBlockRepository;
 import com.booktalk.domain.booknote.BookNote;
 import com.booktalk.domain.booknote.BookNoteRepository;
 import com.booktalk.domain.feedback.FeedbackRepository;
@@ -34,6 +35,7 @@ public class UserService {
     private final FeedbackRepository feedbackRepository;
     private final NotificationRepository notificationRepository;
     private final UploadService uploadService;
+    private final UserBlockRepository userBlockRepository;
 
     public UserProfileResponse getMyProfile() {
         return UserProfileResponse.from(currentUserResolver.getCurrentUser());
@@ -65,7 +67,7 @@ public class UserService {
 
     /**
      * 회원탈퇴.
-     * - 개인 기록(담아둔 책·독서중·완독), 혼자 북톡 글, 피드백, 받은 알림은 삭제한다.
+     * - 개인 기록(담아둔 책·독서중·완독), 혼자 북톡 글, 피드백, 받은 알림, 차단 목록은 삭제한다.
      * - 혼자 북톡 사진과 직접 올린 프로필 사진 파일도 커밋 뒤 저장소에서 지운다(외부 소셜 프로필 URL은 건너뜀).
      * - 함께 북톡(모임 채팅) 메시지는 다른 사람과 나눈 대화라 남기고, 작성자를 '탈퇴한 사용자'로 익명화한다.
      * - 내가 만든 모임은 종료하고, 참여 중인 모임에서는 나간다.
@@ -82,6 +84,7 @@ public class UserService {
         bookNoteRepository.deleteAll(notes);
         feedbackRepository.deleteByUser(user);
         notificationRepository.deleteByUser(user);
+        userBlockRepository.deleteByUser(user);
         imageUrls.add(user.getProfileImageUrl());
 
         for (MeetingMember member : meetingMemberRepository.findByUserOrderByMeetingIdDesc(user)) {

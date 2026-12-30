@@ -1,5 +1,6 @@
 package com.booktalk.domain.meeting.chat;
 
+import com.booktalk.domain.block.UserBlockRepository;
 import com.booktalk.domain.book.Book;
 import com.booktalk.domain.book.BookRepository;
 import com.booktalk.domain.meeting.Meeting;
@@ -50,8 +51,9 @@ public class MeetingChatService {
 	private final CurrentUserResolver currentUserResolver;
 	private final ApplicationEventPublisher eventPublisher;
 	private final NotificationService notificationService;
+	private final UserBlockRepository userBlockRepository;
 
-	/** 모임 메시지 목록. afterId가 있으면 그 이후의 새 메시지만(폴링). 참여자만 조회 가능. */
+	/** 모임 메시지 목록. afterId가 있으면 그 이후의 새 메시지만(폴링). 참여자만 조회 가능. 내가 차단한 사람의 메시지는 뺀다. */
 	public List<MeetingChatMessageResponse> getMessages(Long meetingId, Long afterId) {
 		User me = currentUserResolver.getCurrentUser();
 		Meeting meeting = getParticipatingMeeting(meetingId, me);
@@ -59,6 +61,15 @@ public class MeetingChatService {
 		List<MeetingChatMessage> messages = (afterId != null)
 				? chatRepository.findByMeetingAndIdGreaterThanAndDeletedFalseOrderByIdAsc(meeting, afterId)
 				: chatRepository.findByMeetingAndDeletedFalseOrderByIdAsc(meeting);
+
+		// 시스템 메시지(다음 책·모임장 변경 등)는 모임 진행 정보라 차단해도 보인다
+		Set<Long> blockedIds = userBlockRepository.findBlockedIds(me.getId());
+		if (!blockedIds.isEmpty()) {
+			messages = messages.stream()
+					.filter(m -> !MeetingChatMessage.TYPE_TEXT.equals(m.getMessageType())
+							|| !blockedIds.contains(m.getUser().getId()))
+					.toList();
+		}
 
 		Map<Long, List<MeetingChatReaction>> reactionsByMessage = loadReactions(messages);
 

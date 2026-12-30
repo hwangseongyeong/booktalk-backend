@@ -34,6 +34,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class MeetingChatNextBookTest {
 
+	@Mock private com.booktalk.domain.block.UserBlockRepository userBlockRepository;
 	@Mock private MeetingRepository meetingRepository;
 	@Mock private MeetingMemberRepository meetingMemberRepository;
 	@Mock private MeetingChatMessageRepository chatRepository;

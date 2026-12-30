@@ -1,5 +1,6 @@
 package com.booktalk.domain.notification;
 
+import com.booktalk.domain.block.UserBlockRepository;
 import com.booktalk.domain.meeting.Meeting;
 import com.booktalk.domain.meeting.MeetingMember;
 import com.booktalk.domain.meeting.chat.MeetingChatMessage;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -22,18 +24,21 @@ public class NotificationService {
 
 	private final NotificationRepository notificationRepository;
 	private final CurrentUserResolver currentUserResolver;
+	private final UserBlockRepository userBlockRepository;
 
 	/**
 	 * 모임 채팅 메시지 알림을 보낸 사람을 뺀 멤버들에게 남긴다.
-	 * 알림을 끈 사용자·탈퇴한 사용자는 뺀다. 메시지 저장과 같은 트랜잭션에서 호출한다.
+	 * 알림을 끈 사용자·탈퇴한 사용자·보낸 사람을 차단한 사용자는 뺀다. 메시지 저장과 같은 트랜잭션에서 호출한다.
 	 */
 	@Transactional
 	public void notifyChatMessage(Meeting meeting, User sender, MeetingChatMessage message) {
 		String content = previewOf(message);
+		Set<Long> blockerIds = userBlockRepository.findBlockerIds(sender.getId());
 		List<Notification> notifications = meeting.getMembers().stream()
 				.map(MeetingMember::getUser)
 				.filter(u -> !u.getId().equals(sender.getId()))
 				.filter(u -> u.isNotificationEnabled() && !u.isWithdrawn())
+				.filter(u -> !blockerIds.contains(u.getId()))
 				.map(u -> Notification.chatMessage(u, meeting.getId(), message.getId(),
 						meeting.getName(), sender.getNickname(), content))
 				.toList();

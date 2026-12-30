@@ -30,6 +30,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class UserServiceWithdrawTest {
 
+	@Mock private com.booktalk.domain.block.UserBlockRepository userBlockRepository;
 	@Mock private CurrentUserResolver currentUserResolver;
 	@Mock private ReadingRecordRepository readingRecordRepository;
 	@Mock private MeetingMemberRepository meetingMemberRepository;
@@ -72,6 +73,8 @@ class UserServiceWithdrawTest {
 		given(bookNoteRepository.findByUser(me)).willReturn(List.of(note));
 
 		userService.withdraw();
+
+		verify(userBlockRepository).deleteByUser(me);
 
 		verify(readingRecordRepository).deleteByUser(me);
 		verify(bookNoteRepository).deleteAll(List.of(note));

@@ -27,6 +27,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceTest {
 
+	@Mock private com.booktalk.domain.block.UserBlockRepository userBlockRepository;
 	@Mock private NotificationRepository notificationRepository;
 	@Mock private CurrentUserResolver currentUserResolver;
 
@@ -52,6 +53,16 @@ class NotificationServiceTest {
 		for (User u : List.of(sender, member, muted)) {
 			meeting.addMember(MeetingMember.builder().meeting(meeting).user(u).build());
 		}
+	}
+
+	@Test
+	@DisplayName("보낸 사람을 차단한 멤버에게는 알림을 남기지 않는다")
+	void skips_members_who_blocked_sender() {
+		org.mockito.BDDMockito.given(userBlockRepository.findBlockerIds(1L)).willReturn(java.util.Set.of(2L));
+
+		notificationService.notifyChatMessage(meeting, sender, message(5L, "안녕", null));
+
+		verify(notificationRepository, never()).saveAll(anyList());
 	}
 
 	@Test

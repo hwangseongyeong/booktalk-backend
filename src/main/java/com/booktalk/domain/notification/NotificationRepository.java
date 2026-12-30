@@ -36,4 +36,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	@Modifying
 	@Query("delete from Notification n where n.messageId = :messageId")
 	int deleteByMessageId(@Param("messageId") Long messageId);
+
+	/** 차단: 그 사람이 보낸 메시지로 이미 받은 알림을 지운다. */
+	@Modifying
+	@Query("delete from Notification n where n.user.id = :userId and n.messageId in "
+			+ "(select m.id from MeetingChatMessage m where m.user.id = :senderId)")
+	int deleteBySender(@Param("userId") Long userId, @Param("senderId") Long senderId);
 }
