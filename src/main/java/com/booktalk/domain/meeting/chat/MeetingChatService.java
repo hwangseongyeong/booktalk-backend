@@ -18,6 +18,7 @@ import com.booktalk.domain.meeting.chat.realtime.ChatMessageDeletedEvent;
 import com.booktalk.domain.meeting.chat.realtime.ChatReactionChangedEvent;
 import com.booktalk.domain.notification.NotificationService;
 import com.booktalk.domain.user.User;
+import com.booktalk.global.common.ObjectionableTextFilter;
 import com.booktalk.global.security.CurrentUserResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -140,6 +141,7 @@ public class MeetingChatService {
 		if (!hasContent && !hasAttachment) {
 			throw new IllegalArgumentException("메시지를 입력해주세요.");
 		}
+		ObjectionableTextFilter.check(content, request.attachmentName());
 
 		// 첨부 유형은 IMAGE/FILE만. 미지정이거나 알 수 없는 값이면 FILE로 간주.
 		String attachmentType = hasAttachment

@@ -14,6 +14,7 @@ import com.booktalk.domain.upload.UploadService;
 import com.booktalk.domain.user.dto.UserProfileResponse;
 import com.booktalk.domain.user.dto.UserSettingsRequest;
 import com.booktalk.domain.user.dto.UserUpdateRequest;
+import com.booktalk.global.common.ObjectionableTextFilter;
 import com.booktalk.global.security.CurrentUserResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,7 @@ public class UserService {
     @Transactional
     public UserProfileResponse updateMyProfile(UserUpdateRequest request) {
         User user = currentUserResolver.getCurrentUser();
+        ObjectionableTextFilter.check(request.nickname());
         user.editProfile(request.nickname(), request.profileImageUrl(), request.profileColor());
         return UserProfileResponse.from(user);
     }

@@ -12,6 +12,7 @@ import com.booktalk.domain.meeting.dto.MeetingDetailResponse;
 import com.booktalk.domain.meeting.dto.MeetingResponse;
 import com.booktalk.domain.meeting.dto.MeetingUpdateRequest;
 import com.booktalk.domain.user.User;
+import com.booktalk.global.common.ObjectionableTextFilter;
 import com.booktalk.global.security.CurrentUserResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,6 +41,7 @@ public class MeetingService {
 	/** 모임 생성. 생성자(host)가 역할 구분 없이 첫 멤버가 된다. */
 	@Transactional
 	public MeetingResponse create(MeetingCreateRequest request) {
+		ObjectionableTextFilter.check(request.name(), request.description());
 		User host = currentUserResolver.getCurrentUser();
 		Book book = bookRepository.findById(request.bookId())
 				.orElseThrow(() -> new IllegalArgumentException("존재하지 않는 책입니다. id=" + request.bookId()));
@@ -254,6 +256,7 @@ public class MeetingService {
 			throw new IllegalArgumentException("모임 이름을 입력해주세요.");
 		}
 		String description = request.description() != null ? request.description().strip() : null;
+		ObjectionableTextFilter.check(name, description);
 		meeting.updateInfo(name, description);
 		return detail(meeting, me);
 	}

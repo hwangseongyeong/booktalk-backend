@@ -78,6 +78,18 @@ class MeetingChatBlockTest {
 		assertThat(chatService.getMessages(10L, null)).extracting(MeetingChatMessageResponse::id).containsExactly(6L, 7L);
 	}
 
+	@Test
+	@DisplayName("금칙어가 든 메시지는 저장하지 않는다")
+	void rejects_objectionable_message() {
+		given(currentUserResolver.getCurrentUser()).willReturn(other);
+
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> chatService.send(10L,
+						new com.booktalk.domain.meeting.chat.dto.MeetingChatSendRequest("병신", null, null, null, null)))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("부적절한 표현");
+		org.mockito.Mockito.verify(chatRepository, org.mockito.Mockito.never()).save(any());
+	}
+
 	private MeetingChatMessage text(Long id, User sender) {
 		MeetingChatMessage m = MeetingChatMessage.builder()
 				.meeting(meeting).user(sender).content("안녕하세요").build();
